@@ -2,25 +2,25 @@ export const menuConfig = [
   {
     label: 'Meus Pagamentos',
     path: '/pagamentos',
-    roles: ['funcionario', 'financeiro'],
+    roles: ['funcionario', 'admin'],
     icon: 'pagamentos',
   },
   {
     label: 'Pagamentos Lançados',
     path: '/pagamentos-lancados',
-    roles: ['financeiro'],
+    roles: ['admin'],
     icon: 'lancamentos',
   },
   {
     label: 'Usuários',
     path: '/usuarios',
-    roles: ['financeiro'],
+    roles: ['admin'],
     icon: 'usuarios',
   },
   {
     label: 'Reclamações',
     path: '/reclamacoes',
-    roles: ['funcionario', 'financeiro'],
+    roles: ['funcionario', 'admin'],
     icon: 'reclamacoes',
   },
 ]

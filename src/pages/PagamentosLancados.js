@@ -62,8 +62,8 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
     ;(async () => {
       try {
         setCarregandoUsuarios(true)
-        const dados = await listarUsuarios()
-        if (!cancelado) setUsuarios(dados || [])
+        const {data}  = await listarUsuarios()
+        if (!cancelado) setUsuarios(data || [])
       } catch (err) {
         console.error('Erro ao carregar usuários', err)
       } finally {

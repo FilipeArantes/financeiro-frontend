@@ -116,7 +116,7 @@ export default function Pagamentos() {
 
             {!carregando &&
               !erro &&
-              pagamentos.map((pagamento) => (
+              pagamentos?.map((pagamento) => (
                 <tr
                   key={pagamento.id}
                   className="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors"
