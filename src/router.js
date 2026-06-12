@@ -90,14 +90,14 @@ const reclamacoesRoute = createRoute({
 const pagamentosLancadosRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/pagamentos-lancados',
-  beforeLoad: () => verificarPermissao(['financeiro']),
+  beforeLoad: () => verificarPermissao(['admin']),
   component: PagamentosLancados,
 });
 
 const usuariosRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/usuarios',
-  beforeLoad: () => verificarPermissao(['financeiro']),
+  beforeLoad: () => verificarPermissao(['admin']),
   component: Usuarios,
 });
 
