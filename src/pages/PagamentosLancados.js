@@ -64,8 +64,8 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
         setCarregandoUsuarios(true)
         const {data}  = await listarUsuarios()
         if (!cancelado) setUsuarios(data || [])
-      } catch (err) {
-        console.error('Erro ao carregar usuários', err)
+      } catch (error) {
+        console.error('Erro ao carregar usuários', error)
       } finally {
         if (!cancelado) setCarregandoUsuarios(false)
       }
@@ -129,12 +129,12 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
 
       limparForm()
       onFechar()
-    } catch (err) {
-      console.error(err)
-      const msgBackend =
-        err?.response?.data?.message ||
-        Object.values(err?.response?.data?.errors || {})?.[0]?.[0]
-      setErro(msgBackend || 'Erro ao salvar pagamento. Tente novamente.')
+    } catch (error) {
+      console.error(error)
+      const mensagemBackend =
+        error?.response?.data?.message ||
+        Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
+      setErro(mensagemBackend || 'Erro ao salvar pagamento. Tente novamente.')
     } finally {
       setSalvando(false)
     }
@@ -302,11 +302,78 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
   )
 }
 
+function DetalhesPagamentoModal({ pagamento, onFechar }) {
+  if (!pagamento) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-[500px]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <h2 className="text-lg font-bold text-gray-900">
+            Detalhes do Pagamento
+          </h2>
+          <button
+            onClick={onFechar}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-4">
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">Funcionário</span>
+            <span className="text-sm font-medium text-gray-800">
+              {pagamento.user?.name || `#${pagamento.id_user}`}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">Data de Pagamento</span>
+            <span className="text-sm font-medium text-gray-800">
+              {formatarData(pagamento.payment_date)}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">Valor</span>
+            <span className="text-sm font-medium text-gray-800">
+              {formatarMoeda(pagamento.value)}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">Status</span>
+            <StatusBadge status={pagamento.status} />
+          </div>
+
+          <div>
+            <span className="text-sm text-gray-500 block mb-1">Descrição</span>
+            <p className="text-sm text-gray-800 bg-gray-50 rounded-lg p-3">
+              {pagamento.description || 'Sem descrição.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex justify-end px-6 py-4 border-t border-gray-100">
+          <button
+            onClick={onFechar}
+            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg hover:from-purple-700 hover:to-purple-600 transition-colors shadow-sm"
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function PagamentosLancados() {
   const [pagamentos, setPagamentos] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
   const [modalAberto, setModalAberto] = useState(false)
+  const [detalhe, setDetalhe] = useState(null)
 
   const carregar = async () => {
     try {
@@ -314,8 +381,8 @@ export default function PagamentosLancados() {
       setErro(null)
       const dados = await listarPagamentosLancados()
       setPagamentos(dados)
-    } catch (err) {
-      console.error(err)
+    } catch (error) {
+      console.error(error)
       setErro('Não foi possível carregar os pagamentos.')
     } finally {
       setCarregando(false)
@@ -417,7 +484,11 @@ export default function PagamentosLancados() {
                     <StatusBadge status={pagamento.status} />
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button className="text-gray-400 hover:text-purple-600 transition-colors">
+                    <button
+                      onClick={() => setDetalhe(pagamento)}
+                      title="Ver detalhes"
+                      className="text-gray-400 hover:text-purple-600 transition-colors"
+                    >
                       <FileText size={18} />
                     </button>
                   </td>
@@ -431,6 +502,11 @@ export default function PagamentosLancados() {
         aberto={modalAberto}
         onFechar={() => setModalAberto(false)}
         onSalvar={adicionarPagamento}
+      />
+
+      <DetalhesPagamentoModal
+        pagamento={detalhe}
+        onFechar={() => setDetalhe(null)}
       />
     </div>
   )

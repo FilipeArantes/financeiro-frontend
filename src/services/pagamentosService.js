@@ -1,12 +1,19 @@
 import api from './api'
+
+const extrairLista = (resposta) => {
+  const body = resposta?.data
+  const paginator = body?.data ?? body
+  return Array.isArray(paginator) ? paginator : (paginator?.data ?? [])
+}
+
 export const listarMeusPagamentos = async () => {
-  const { data } = await api.get('/payments')
-  return Array.isArray(data) ? data : (data.results ?? [])
+  const resposta = await api.get('/payments')
+  return extrairLista(resposta)
 }
 
 export const listarPagamentosLancados = async () => {
-  const { data } = await api.get('/payments')
-  return Array.isArray(data) ? data : (data.results ?? [])
+  const resposta = await api.get('/admin/payments')
+  return extrairLista(resposta)
 }
 
 export const criarPagamento = async (pagamento) => {
