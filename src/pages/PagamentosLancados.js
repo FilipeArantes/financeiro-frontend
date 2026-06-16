@@ -25,9 +25,8 @@ const desmascararMoeda = (texto) => {
 
 const formatarData = (valor) => {
   if (!valor) return ''
-  if (valor.includes('/')) return valor
-  const [ano, mes, dia] = valor.split('T')[0].split('-')
-  return `${dia}/${mes}/${ano}`
+  const d = new Date(valor)
+  return isNaN(d) ? valor : d.toLocaleDateString('pt-BR')
 }
 
 const STATUS_LABEL = {
@@ -72,7 +71,7 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
     ;(async () => {
       try {
         setCarregandoUsuarios(true)
-        const dados = await listarUsuarios()
+        const dados = await listarUsuarios() 
         if (!cancelado) setUsuarios(dados || [])
       } catch (error) {
         console.error('Erro ao carregar usuários', error)
