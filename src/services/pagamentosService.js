@@ -20,3 +20,8 @@ export const criarPagamento = async (pagamento) => {
   const { data } = await api.post('/payments', pagamento)
   return data
 }
+
+export const retificarPagamento = async (id, pagamento) => {
+  const { data } = await api.post(`/payments/${id}/rectify`, pagamento)
+  return data
+}

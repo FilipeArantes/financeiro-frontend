@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FileText, Plus, X, Search } from 'lucide-react'
+import { Plus, X, Search, MoreVertical } from 'lucide-react'
 import {
   listarPagamentosLancados,
   criarPagamento,
+  retificarPagamento,
 } from '../services/pagamentosService'
 import { listarUsuarios } from '../services/usuariosService'
 
@@ -11,6 +12,16 @@ const formatarMoeda = (valor) =>
     style: 'currency',
     currency: 'BRL',
   })
+
+const mascararMoeda = (texto) => {
+  const digitos = String(texto).replace(/\D/g, '')
+  return formatarMoeda(Number(digitos) / 100)
+}
+
+const desmascararMoeda = (texto) => {
+  const digitos = String(texto).replace(/\D/g, '')
+  return Number(digitos) / 100
+}
 
 const formatarData = (valor) => {
   if (!valor) return ''
@@ -52,7 +63,6 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
   const [value, setValue] = useState('')
   const [paymentDate, setPaymentDate] = useState('')
   const [description, setDescription] = useState('')
-  const [status, setStatus] = useState('pago')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState(null)
 
@@ -62,8 +72,8 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
     ;(async () => {
       try {
         setCarregandoUsuarios(true)
-        const {data}  = await listarUsuarios()
-        if (!cancelado) setUsuarios(data || [])
+        const dados = await listarUsuarios()
+        if (!cancelado) setUsuarios(dados || [])
       } catch (error) {
         console.error('Erro ao carregar usuários', error)
       } finally {
@@ -98,7 +108,6 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
     setValue('')
     setPaymentDate('')
     setDescription('')
-    setStatus('pago')
     setErro(null)
   }
 
@@ -121,10 +130,9 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
 
       await onSalvar({
         id_user: parseInt(idUser, 10),
-        value: parseFloat(value),
+        value: desmascararMoeda(value).toFixed(2),
         payment_date: paymentDate,
         description: description || undefined,
-        status,
       })
 
       limparForm()
@@ -223,13 +231,12 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
               Valor
             </label>
             <input
-              type="number"
-              step="0.01"
-              min="1"
+              type="text"
+              inputMode="numeric"
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => setValue(mascararMoeda(e.target.value))}
               required
-              placeholder="0.00"
+              placeholder="R$ 0,00"
               className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
             />
           </div>
@@ -261,20 +268,6 @@ function NovoPagamentoModal({ aberto, onFechar, onSalvar }) {
               placeholder="Detalhes do pagamento"
               className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
             />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Status
-            </label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-            >
-              <option value="pago">Pago</option>
-              <option value="cancelado">Cancelado</option>
-            </select>
           </div>
 
           {erro && <p className="text-sm text-red-600">{erro}</p>}
@@ -368,19 +361,149 @@ function DetalhesPagamentoModal({ pagamento, onFechar }) {
   )
 }
 
+function RetificarPagamentoModal({ pagamento, onFechar, onSalvar }) {
+  const dataInicial = (pagamento.payment_date || '').split('T')[0].split(' ')[0]
+  const [value, setValue] = useState(formatarMoeda(pagamento.value))
+  const [paymentDate, setPaymentDate] = useState(dataInicial)
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState(null)
+
+  const handleSubmit = async (evento) => {
+    evento.preventDefault()
+
+    try {
+      setSalvando(true)
+      setErro(null)
+
+      await onSalvar({
+        id_user: pagamento.id_user,
+        value: desmascararMoeda(value).toFixed(2),
+        payment_date: paymentDate,
+        description: pagamento.description || undefined,
+      })
+
+      onFechar()
+    } catch (error) {
+      console.error(error)
+      const mensagemBackend =
+        error?.response?.data?.message ||
+        Object.values(error?.response?.data?.errors || {})?.[0]?.[0]
+      setErro(mensagemBackend || 'Erro ao retificar pagamento. Tente novamente.')
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-[800px]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <h2 className="text-lg font-bold text-gray-900">Retificar Pagamento</h2>
+          <button
+            onClick={onFechar}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Funcionário
+            </label>
+            <input
+              type="text"
+              value={pagamento.user?.name || `#${pagamento.id_user}`}
+              disabled
+              className="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Valor
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={value}
+              onChange={(evento) => setValue(mascararMoeda(evento.target.value))}
+              required
+              placeholder="R$ 0,00"
+              className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Data de Pagamento
+            </label>
+            <input
+              type="date"
+              value={paymentDate}
+              onChange={(evento) => setPaymentDate(evento.target.value)}
+              required
+              className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+            />
+            <p className="text-xs text-gray-400 mt-1">
+              Não pode ser anterior a 7 dias atrás.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Descrição
+            </label>
+            <input
+              type="text"
+              value={pagamento.description || ''}
+              disabled
+              placeholder="Sem descrição"
+              className="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-500"
+            />
+          </div>
+
+          {erro && <p className="text-sm text-red-600">{erro}</p>}
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onFechar}
+              disabled={salvando}
+              className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={salvando}
+              className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg hover:from-purple-700 hover:to-purple-600 transition-colors shadow-sm disabled:opacity-50"
+            >
+              {salvando ? 'Retificando...' : 'Retificar'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 export default function PagamentosLancados() {
   const [pagamentos, setPagamentos] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
   const [modalAberto, setModalAberto] = useState(false)
   const [detalhe, setDetalhe] = useState(null)
+  const [pagamentoRetificando, setPagamentoRetificando] = useState(null)
+  const [menuAbertoId, setMenuAbertoId] = useState(null)
 
   const carregar = async () => {
     try {
       setCarregando(true)
       setErro(null)
       const dados = await listarPagamentosLancados()
-      setPagamentos(dados)
+      setPagamentos(dados.filter((pagamento) => pagamento.bo_active))
     } catch (error) {
       console.error(error)
       setErro('Não foi possível carregar os pagamentos.')
@@ -395,6 +518,11 @@ export default function PagamentosLancados() {
 
   const adicionarPagamento = async (novo) => {
     await criarPagamento(novo)
+    await carregar()
+  }
+
+  const retificar = async (dados) => {
+    await retificarPagamento(pagamentoRetificando.id, dados)
     await carregar()
   }
 
@@ -417,7 +545,7 @@ export default function PagamentosLancados() {
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl shadow-sm">
         <table className="w-full">
           <thead>
             <tr className="border-b border-gray-100">
@@ -484,13 +612,50 @@ export default function PagamentosLancados() {
                     <StatusBadge status={pagamento.status} />
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button
-                      onClick={() => setDetalhe(pagamento)}
-                      title="Ver detalhes"
-                      className="text-gray-400 hover:text-purple-600 transition-colors"
-                    >
-                      <FileText size={18} />
-                    </button>
+                    <div className="relative inline-block text-left">
+                      <button
+                        onClick={() =>
+                          setMenuAbertoId(
+                            menuAbertoId === pagamento.id ? null : pagamento.id,
+                          )
+                        }
+                        title="Ações"
+                        className="text-gray-400 hover:text-purple-600 transition-colors"
+                      >
+                        <MoreVertical size={18} />
+                      </button>
+
+                      {menuAbertoId === pagamento.id && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-10"
+                            onClick={() => setMenuAbertoId(null)}
+                          />
+                          <div className="absolute right-0 z-20 mt-2 w-44 bg-white border border-gray-100 rounded-lg shadow-lg py-1">
+                            <button
+                              onClick={() => {
+                                setDetalhe(pagamento)
+                                setMenuAbertoId(null)
+                              }}
+                              className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                            >
+                              Ver detalhes
+                            </button>
+                            {pagamento.status === 'pago' && (
+                              <button
+                                onClick={() => {
+                                  setPagamentoRetificando(pagamento)
+                                  setMenuAbertoId(null)
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                              >
+                                Retificar
+                              </button>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -508,6 +673,14 @@ export default function PagamentosLancados() {
         pagamento={detalhe}
         onFechar={() => setDetalhe(null)}
       />
+
+      {pagamentoRetificando && (
+        <RetificarPagamentoModal
+          pagamento={pagamentoRetificando}
+          onFechar={() => setPagamentoRetificando(null)}
+          onSalvar={retificar}
+        />
+      )}
     </div>
   )
 }

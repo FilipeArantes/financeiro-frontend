@@ -1,17 +1,12 @@
 import React, { useState } from "react";
 import escudo from "../icons/escudo.svg";
+import api from "../services/api";
 import { useNavigate } from "@tanstack/react-router";
 import { realizarLogin } from "../services/loginService";
-
-const PERFIS = [
-  { valor: "admin", label: "Financeiro" },
-  { valor: "funcionario", label: "Funcionário" },
-];
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [perfil, setPerfil] = useState("admin");
   const [erro, setErro] = useState("");
 
   const navigate = useNavigate();
@@ -32,19 +27,12 @@ const Login = () => {
     setErro("");
 
     try {
-      const { data } = await realizarLogin(email, password);
-
-      if (data.role !== perfil) {
-        const labelPerfil = PERFIS.find((p) => p.valor === perfil)?.label;
-        setErro(`Esta conta não pertence ao perfil "${labelPerfil}".`);
-        return;
-      }
-
+      const {data} = await realizarLogin(email, password);
       localStorage.setItem("token", data.token);
       localStorage.setItem("role", data.role);
       navigate({ to: "/pagamentos" });
     } catch (error) {
-      if (error.response?.data) {
+      if (error.response.data) {
         const erros = error.response.data.errors;
         const message = error.response.data.message;
         if (erros && erros.email) {
@@ -86,9 +74,8 @@ const Login = () => {
               </label>
               <input
                 type="text"
-                value={email}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-                placeholder="seu.email@dominio.com"
+                placeholder="seu.email"
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
@@ -99,36 +86,10 @@ const Login = () => {
               </label>
               <input
                 type="password"
-                value={password}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg"
                 placeholder="••••••••"
                 onChange={(e) => setPassword(e.target.value)}
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Perfil de Acesso
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                {PERFIS.map((p) => {
-                  const ativo = perfil === p.valor;
-                  return (
-                    <button
-                      key={p.valor}
-                      type="button"
-                      onClick={() => setPerfil(p.valor)}
-                      className={`py-2 rounded-lg border text-sm font-medium transition-colors ${
-                        ativo
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                          : "border-slate-300 text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             <div className="mt-4">
