@@ -11,7 +11,7 @@ export const listarUsuarios = async () => {
   return extrairLista(resposta)
 }
 
-export const criarUsuario = async (usuario) => {
-  const { data } = await api.post('/users', usuario)
+export const atualizarUsuario = async (id, usuario) => {
+  const { data } = await api.put(`/users/${id}`, usuario)
   return data
 }

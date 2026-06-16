@@ -24,17 +24,13 @@ const STATUS_ESTILO = {
   resolvida: 'bg-green-100 text-green-700',
 }
 
-const StatusBadge = ({ status, onResolver }) => {
+const StatusBadge = ({ status }) => {
   const chave = (status || '').toLowerCase()
-  const podeResolver = chave === 'aberta' && onResolver
-
   return (
     <span
-      onClick={podeResolver ? onResolver : undefined}
-      title={podeResolver ? 'Clique para marcar como resolvida' : undefined}
       className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
         STATUS_ESTILO[chave] || 'bg-gray-100 text-gray-700'
-      } ${podeResolver ? 'cursor-pointer hover:opacity-80' : ''}`}
+      }`}
     >
       {STATUS_LABEL[chave] || status}
     </span>
@@ -203,6 +199,38 @@ function NovaReclamacaoModal({ aberto, onFechar, onSalvar }) {
   )
 }
 
+function ConfirmacaoModal({ titulo, mensagem, onConfirmar, onCancelar, confirmando }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-[420px]">
+        <div className="px-6 py-5">
+          <h2 className="text-lg font-bold text-gray-900 mb-2">{titulo}</h2>
+          <p className="text-sm text-gray-600">{mensagem}</p>
+        </div>
+
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
+          <button
+            type="button"
+            onClick={onCancelar}
+            disabled={confirmando}
+            className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-50"
+          >
+            Não
+          </button>
+          <button
+            type="button"
+            onClick={onConfirmar}
+            disabled={confirmando}
+            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg hover:from-purple-700 hover:to-purple-600 transition-colors shadow-sm disabled:opacity-50"
+          >
+            {confirmando ? 'Resolvendo...' : 'Sim, resolver'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Reclamacoes() {
   const role = localStorage.getItem('role')
   const isAdmin = role === 'admin'
@@ -211,6 +239,8 @@ export default function Reclamacoes() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
   const [modalAberto, setModalAberto] = useState(false)
+  const [reclamacaoResolvendo, setReclamacaoResolvendo] = useState(null)
+  const [confirmando, setConfirmando] = useState(false)
 
   const carregar = useCallback(async () => {
     try {
@@ -237,17 +267,22 @@ export default function Reclamacoes() {
     await carregar()
   }
 
-  const handleResolver = async (id) => {
+  const confirmarResolucao = async () => {
     try {
-      await resolverReclamacao(id)
+      setConfirmando(true)
+      await resolverReclamacao(reclamacaoResolvendo.id)
+      setReclamacaoResolvendo(null)
       await carregar()
     } catch (error) {
       console.error(error)
+    } finally {
+      setConfirmando(false)
     }
   }
 
   const emAberto = reclamacoes.filter((r) => r.status === 'aberta').length
   const resolvidas = reclamacoes.filter((r) => r.status === 'resolvida').length
+  const totalColunas = isAdmin ? 5 : 4
 
   return (
     <div>
@@ -302,13 +337,18 @@ export default function Reclamacoes() {
               <th className="text-left text-sm font-semibold text-gray-600 px-6 py-4">
                 Status
               </th>
+              {isAdmin && (
+                <th className="text-right text-sm font-semibold text-gray-600 px-6 py-4">
+                  Ações
+                </th>
+              )}
             </tr>
           </thead>
 
           <tbody>
             {carregando && (
               <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-sm text-gray-500">
+                <td colSpan={totalColunas} className="px-6 py-8 text-center text-sm text-gray-500">
                   Carregando reclamações...
                 </td>
               </tr>
@@ -316,7 +356,7 @@ export default function Reclamacoes() {
 
             {!carregando && erro && (
               <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-sm text-red-600">
+                <td colSpan={totalColunas} className="px-6 py-8 text-center text-sm text-red-600">
                   {erro}
                 </td>
               </tr>
@@ -324,7 +364,7 @@ export default function Reclamacoes() {
 
             {!carregando && !erro && reclamacoes.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-sm text-gray-500">
+                <td colSpan={totalColunas} className="px-6 py-8 text-center text-sm text-gray-500">
                   Nenhuma reclamação encontrada.
                 </td>
               </tr>
@@ -347,13 +387,22 @@ export default function Reclamacoes() {
                     #{r.id_payment}
                   </td>
                   <td className="px-6 py-4">
-                    <StatusBadge
-                      status={r.status}
-                      onResolver={
-                        isAdmin ? () => handleResolver(r.id) : undefined
-                      }
-                    />
+                    <StatusBadge status={r.status} />
                   </td>
+                  {isAdmin && (
+                    <td className="px-6 py-4 text-right">
+                      {r.status === 'aberta' ? (
+                        <button
+                          onClick={() => setReclamacaoResolvendo(r)}
+                          className="px-3 py-1.5 text-xs font-medium text-white bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg hover:from-purple-700 hover:to-purple-600 transition-colors shadow-sm"
+                        >
+                          Resolver
+                        </button>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
           </tbody>
@@ -365,6 +414,16 @@ export default function Reclamacoes() {
         onFechar={() => setModalAberto(false)}
         onSalvar={adicionarReclamacao}
       />
+
+      {reclamacaoResolvendo && (
+        <ConfirmacaoModal
+          titulo="Resolver reclamação"
+          mensagem={`Deseja realmente marcar a reclamação "${reclamacaoResolvendo.title}" como resolvida?`}
+          onConfirmar={confirmarResolucao}
+          onCancelar={() => setReclamacaoResolvendo(null)}
+          confirmando={confirmando}
+        />
+      )}
     </div>
   )
 }

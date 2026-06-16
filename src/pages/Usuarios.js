@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Plus, X, Briefcase } from 'lucide-react'
-import { listarUsuarios, criarUsuario } from '../services/usuariosService'
+import { X, Briefcase } from 'lucide-react'
+import { listarUsuarios, atualizarUsuario } from '../services/usuariosService'
 
 const PERFIL_LABEL = {
   admin: 'Financeiro',
@@ -33,41 +33,22 @@ const Avatar = ({ nome }) => (
   </div>
 )
 
-function NovoUsuarioModal({ aberto, onFechar, onSalvar }) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [login, setLogin] = useState('')
-  const [cargo, setCargo] = useState('')
-  const [role, setRole] = useState('funcionario')
+function EditarUsuarioModal({ usuario, onFechar, onSalvar }) {
+  const [name, setName] = useState(usuario.name || '')
+  const [email, setEmail] = useState(usuario.email || '')
+  const [role, setRole] = useState(usuario.role || 'funcionario')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState(null)
 
-  if (!aberto) return null
-
-  const limparForm = () => {
-    setName('')
-    setEmail('')
-    setLogin('')
-    setCargo('')
-    setRole('funcionario')
-    setErro(null)
-  }
-
-  const handleFechar = () => {
-    limparForm()
-    onFechar()
-  }
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const handleSubmit = async (evento) => {
+    evento.preventDefault()
 
     try {
       setSalvando(true)
       setErro(null)
 
-      await onSalvar({ name, email, login, cargo, role })
+      await onSalvar({ name, email, role })
 
-      limparForm()
       onFechar()
     } catch (error) {
       console.error(error)
@@ -84,9 +65,9 @@ function NovoUsuarioModal({ aberto, onFechar, onSalvar }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-[800px]">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900">Novo Usuário</h2>
+          <h2 className="text-lg font-bold text-gray-900">Editar Usuário</h2>
           <button
-            onClick={handleFechar}
+            onClick={onFechar}
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
             <X size={20} />
@@ -102,7 +83,7 @@ function NovoUsuarioModal({ aberto, onFechar, onSalvar }) {
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(evento) => setName(evento.target.value)}
                 required
                 placeholder="Ex: João Silva"
                 className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
@@ -116,38 +97,13 @@ function NovoUsuarioModal({ aberto, onFechar, onSalvar }) {
               <input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(evento) => setEmail(evento.target.value)}
                 required
                 placeholder="joao@empresa.com"
                 className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Login
-              </label>
-              <input
-                type="text"
-                value={login}
-                onChange={(e) => setLogin(e.target.value)}
-                placeholder="joao.silva"
-                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Cargo
-              </label>
-              <input
-                type="text"
-                value={cargo}
-                onChange={(e) => setCargo(e.target.value)}
-                placeholder="Ex: Analista"
-                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              />
-            </div>
           </div>
 
           <div>
@@ -156,7 +112,7 @@ function NovoUsuarioModal({ aberto, onFechar, onSalvar }) {
             </label>
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(evento) => setRole(evento.target.value)}
               className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
             >
               <option value="funcionario">Funcionário</option>
@@ -169,7 +125,7 @@ function NovoUsuarioModal({ aberto, onFechar, onSalvar }) {
           <div className="flex justify-start gap-3 pt-2">
             <button
               type="button"
-              onClick={handleFechar}
+              onClick={onFechar}
               disabled={salvando}
               className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors disabled:opacity-50"
             >
@@ -180,7 +136,7 @@ function NovoUsuarioModal({ aberto, onFechar, onSalvar }) {
               disabled={salvando}
               className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg hover:from-purple-700 hover:to-purple-600 transition-colors shadow-sm disabled:opacity-50"
             >
-              {salvando ? 'Salvando...' : 'Salvar Usuário'}
+              {salvando ? 'Salvando...' : 'Salvar Alterações'}
             </button>
           </div>
         </form>
@@ -193,7 +149,7 @@ export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
-  const [modalAberto, setModalAberto] = useState(false)
+  const [usuarioEditando, setUsuarioEditando] = useState(null)
 
   const carregar = async () => {
     try {
@@ -213,28 +169,18 @@ export default function Usuarios() {
     carregar()
   }, [])
 
-  const adicionarUsuario = async (novo) => {
-    await criarUsuario(novo)
+  const salvarEdicao = async (dados) => {
+    await atualizarUsuario(usuarioEditando.id, dados)
     await carregar()
   }
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Usuários</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            Gestão de acesso e perfis do sistema
-          </p>
-        </div>
-
-        <button
-          onClick={() => setModalAberto(true)}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg hover:from-purple-700 hover:to-purple-600 transition-colors shadow-sm"
-        >
-          <Plus size={16} />
-          Novo Usuário
-        </button>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">Usuários</h1>
+        <p className="text-gray-500 text-sm mt-1">
+          Gestão de acesso e perfis do sistema
+        </p>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
@@ -307,7 +253,10 @@ export default function Usuarios() {
                     <PerfilBadge perfil={u.role} />
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button className="text-purple-600 hover:text-purple-700 text-sm font-medium">
+                    <button
+                      onClick={() => setUsuarioEditando(u)}
+                      className="text-purple-600 hover:text-purple-700 text-sm font-medium"
+                    >
                       Editar
                     </button>
                   </td>
@@ -317,11 +266,13 @@ export default function Usuarios() {
         </table>
       </div>
 
-      <NovoUsuarioModal
-        aberto={modalAberto}
-        onFechar={() => setModalAberto(false)}
-        onSalvar={adicionarUsuario}
-      />
+      {usuarioEditando && (
+        <EditarUsuarioModal
+          usuario={usuarioEditando}
+          onFechar={() => setUsuarioEditando(null)}
+          onSalvar={salvarEdicao}
+        />
+      )}
     </div>
   )
 }
