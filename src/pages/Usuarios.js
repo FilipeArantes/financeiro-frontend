@@ -251,9 +251,6 @@ export default function Usuarios() {
                 Email
               </th>
               <th className="text-left text-sm font-semibold text-gray-600 px-6 py-4">
-                Cargo
-              </th>
-              <th className="text-left text-sm font-semibold text-gray-600 px-6 py-4">
                 Perfil
               </th>
               <th className="text-right text-sm font-semibold text-gray-600 px-6 py-4">
@@ -306,12 +303,6 @@ export default function Usuarios() {
                     {u.login || '-'}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500">{u.email}</td>
-                  <td className="px-6 py-4 text-sm text-gray-700">
-                    <div className="flex items-center gap-2">
-                      <Briefcase size={14} className="text-gray-400" />
-                      {u.cargo || '-'}
-                    </div>
-                  </td>
                   <td className="px-6 py-4">
                     <PerfilBadge perfil={u.role} />
                   </td>
