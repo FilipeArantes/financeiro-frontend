@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Clock } from 'lucide-react'
+import { Clock, X } from 'lucide-react'
 import { listarMeusPagamentos } from '../services/pagamentosService'
 
 const formatarMoeda = (valor) =>
@@ -11,7 +11,7 @@ const formatarMoeda = (valor) =>
 const formatarData = (valor) => {
   if (!valor) return ''
   if (valor.includes('/')) return valor
-  const [ano, mes, dia] = valor.split('T')[0].split('-')
+  const [ano, mes, dia] = valor.split('T')[0].split(' ')[0].split('-')
   return `${dia}/${mes}/${ano}`
 }
 
@@ -38,10 +38,70 @@ const StatusBadge = ({ status }) => {
   )
 }
 
+function DetalhesPagamentoModal({ pagamento, onFechar }) {
+  if (!pagamento) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-[500px]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <h2 className="text-lg font-bold text-gray-900">
+            Detalhes do Pagamento
+          </h2>
+          <button
+            onClick={onFechar}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-4">
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">Data de Pagamento</span>
+            <span className="text-sm font-medium text-gray-800">
+              {formatarData(pagamento.payment_date)}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">Valor</span>
+            <span className="text-sm font-medium text-gray-800">
+              {formatarMoeda(pagamento.value)}
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-500">Status</span>
+            <StatusBadge status={pagamento.status} />
+          </div>
+
+          <div>
+            <span className="text-sm text-gray-500 block mb-1">Descrição</span>
+            <p className="text-sm text-gray-800 bg-gray-50 rounded-lg p-3">
+              {pagamento.description || 'Sem descrição.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex justify-end px-6 py-4 border-t border-gray-100">
+          <button
+            onClick={onFechar}
+            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-purple-600 to-purple-500 rounded-lg hover:from-purple-700 hover:to-purple-600 transition-colors shadow-sm"
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Pagamentos() {
   const [pagamentos, setPagamentos] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(null)
+  const [detalhe, setDetalhe] = useState(null)
 
   useEffect(() => {
     const carregar = async () => {
@@ -50,8 +110,8 @@ export default function Pagamentos() {
         setErro(null)
         const dados = await listarMeusPagamentos()
         setPagamentos(dados)
-      } catch (err) {
-        console.error(err)
+      } catch (error) {
+        console.error(error)
         setErro('Não foi possível carregar os pagamentos.')
       } finally {
         setCarregando(false)
@@ -137,7 +197,10 @@ export default function Pagamentos() {
                   </td>
 
                   <td className="px-6 py-4 text-right">
-                    <button className="text-purple-600 hover:text-purple-700 text-sm font-medium">
+                    <button
+                      onClick={() => setDetalhe(pagamento)}
+                      className="text-purple-600 hover:text-purple-700 text-sm font-medium"
+                    >
                       Detalhes
                     </button>
                   </td>
@@ -146,6 +209,11 @@ export default function Pagamentos() {
           </tbody>
         </table>
       </div>
+
+      <DetalhesPagamentoModal
+        pagamento={detalhe}
+        onFechar={() => setDetalhe(null)}
+      />
     </div>
   )
 }
