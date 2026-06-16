@@ -10,7 +10,6 @@ import {
   Shield,
 } from "lucide-react";
 
-/* 🔥 mapa de ícones */
 const iconMap = {
   pagamentos: CreditCard,
   lancamentos: FileText,
